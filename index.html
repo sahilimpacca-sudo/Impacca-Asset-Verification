@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a4a6b">
+<title>AssetTag Pro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --primary: #1a4a6b; --primary-light: #2563a8; --accent: #f0a500;
+    --bg: #f4f6fb; --surface: #ffffff; --border: #dde3ee;
+    --text: #1a2236; --text-muted: #6b7a99;
+    --success: #16a34a; --danger: #dc2626; --warning: #d97706;
+    --radius: 14px; --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; max-width: 480px; margin: 0 auto; }
+  .header { background: var(--primary); color: #fff; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.18); }
+  .header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .header-sub { font-size: 11px; opacity: 0.7; margin-top: 1px; }
+  .sync-btn { background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.3); color: #fff; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .sync-btn:active { background: rgba(255,255,255,0.25); }
+  .status-bar { display: flex; gap: 8px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 12px; }
+  .status-pill { padding: 3px 10px; border-radius: 20px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  .status-online { background: #dcfce7; color: #15803d; }
+  .status-offline { background: #fee2e2; color: #b91c1c; }
+  .status-queue { background: #fef3c7; color: #92400e; }
+  .status-synced { background: #dbeafe; color: #1e40af; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 57px; z-index: 90; }
+  .tab { flex: 1; padding: 13px 8px; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); background: #f0f4ff; }
+  .tab-icon { font-size: 18px; margin-bottom: 2px; }
+  .screen { display: none; padding: 16px; }
+  .screen.active { display: block; }
+  .camera-zone { background: #111827; border-radius: var(--radius); overflow: hidden; position: relative; height: 260px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--border); cursor: pointer; }
+  .camera-zone.has-photo { border-style: solid; border-color: var(--primary); }
+  #preview-img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  #video-feed { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .camera-placeholder { text-align: center; color: #6b7280; }
+  .camera-placeholder .cam-icon { font-size: 48px; margin-bottom: 8px; }
+  .camera-placeholder p { font-size: 13px; }
+  .capture-controls { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+  .cam-btn { background: rgba(255,255,255,0.9); border: none; border-radius: 50%; width: 54px; height: 54px; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+  .cam-btn.shutter { background: #fff; width: 64px; height: 64px; font-size: 28px; border: 3px solid var(--primary); }
+  .photo-taken-badge { position: absolute; top: 10px; right: 10px; background: var(--success); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .gps-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+  .gps-icon { font-size: 24px; }
+  .gps-info { flex: 1; }
+  .gps-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+  .gps-value { font-size: 13px; font-weight: 600; color: var(--primary); margin-top: 2px; font-family: 'Courier New', monospace; }
+  .gps-btn { background: var(--primary-light); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .gps-btn:active { opacity: 0.8; }
+  .gps-accuracy { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .form-section { margin-top: 14px; }
+  .field { margin-bottom: 14px; }
+  .field label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); display: block; margin-bottom: 6px; }
+  .field label .req { color: var(--danger); }
+  .field label .opt { color: var(--text-muted); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 11px; }
+  .field input, .field select, .field textarea { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 15px; font-family: var(--font); color: var(--text); background: var(--surface); outline: none; transition: border-color 0.2s; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(37,99,168,0.12); }
+  .field input.error { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220,38,38,0.12); }
+  .field textarea { resize: none; height: 90px; }
+  .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a99' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+  .tag-row { display: flex; gap: 8px; }
+  .tag-row input { flex: 1; }
+  .gen-btn { background: var(--accent); color: #5a3d00; border: none; border-radius: 10px; padding: 0 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .condition-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .cond-btn { border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 4px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 700; background: var(--surface); color: var(--text-muted); transition: all 0.15s; }
+  .cond-btn.selected.A { border-color: #16a34a; background: #dcfce7; color: #15803d; }
+  .cond-btn.selected.B { border-color: #2563a8; background: #dbeafe; color: #1e40af; }
+  .cond-btn.selected.C { border-color: #d97706; background: #fef3c7; color: #92400e; }
+  .cond-btn.selected.D { border-color: #dc2626; background: #fee2e2; color: #b91c1c; }
+  .cond-btn.selected.Scrap { border-color: #6b21a8; background: #f3e8ff; color: #6b21a8; }
+  .cond-label { font-size: 10px; font-weight: 500; color: inherit; margin-top: 2px; }
+  .submit-btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 16px; border-radius: var(--radius); font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; letter-spacing: 0.2px; transition: background 0.2s; }
+  .submit-btn:active { background: var(--primary-light); }
+  .records-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .records-title { font-size: 16px; font-weight: 700; }
+  .record-count { background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .record-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; display: flex; gap: 12px; }
+  .record-thumb { width: 58px; height: 58px; border-radius: 8px; object-fit: cover; background: var(--bg); border: 1px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .record-body { flex: 1; min-width: 0; }
+  .record-tag { font-size: 14px; font-weight: 700; color: var(--primary); }
+  .record-cat { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .record-desc { font-size: 13px; color: var(--text); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .record-meta { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px; }
+  .badge-pending { background: #fef3c7; color: #92400e; }
+  .badge-synced { background: #dcfce7; color: #15803d; }
+  .del-btn { margin-left: auto; background: none; border: none; color: var(--danger); font-size: 16px; cursor: pointer; padding: 2px 6px; }
+  .record-gps { font-size: 11px; color: var(--text-muted); margin-top: 3px; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .export-btn { width: 100%; background: var(--surface); border: 1.5px solid var(--primary-light); color: var(--primary-light); padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 14px; }
+  .settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .settings-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); margin-bottom: 10px; }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-key { font-size: 14px; color: var(--text); }
+  .settings-val { font-size: 13px; color: var(--primary-light); font-weight: 600; text-align: right; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .config-input { width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--text); background: var(--bg); outline: none; margin-top: 6px; font-family: monospace; }
+  .config-input:focus { border-color: var(--primary-light); }
+  .save-config-btn { background: var(--primary); color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; width: 100%; }
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a2236; color: #fff; padding: 12px 22px; border-radius: 30px; font-size: 14px; font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 999; white-space: nowrap; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.success { background: #15803d; }
+  .toast.error { background: #b91c1c; }
+  .toast.warning { background: #92400e; }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+  .empty-icon { font-size: 52px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; }
+  .empty-sub { font-size: 13px; margin-top: 6px; }
+  canvas { display: none; }
+  #file-input, #camera-input { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">📦 AssetTag Pro</div>
+    <div class="header-sub">Offline-First Asset Capture</div>
+  </div>
+  <button class="sync-btn" onclick="triggerSync()" id="sync-btn">⬆ Sync</button>
+</div>
+
+<div class="status-bar" id="status-bar">
+  <span class="status-pill status-online" id="net-status"><span class="dot"></span> Online</span>
+  <span class="status-pill status-queue" id="queue-status"><span class="dot"></span> 0 Pending</span>
+  <span class="status-pill status-synced" id="synced-status"><span class="dot"></span> 0 Synced</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('capture')"><div class="tab-icon">📷</div>Capture</div>
+  <div class="tab" onclick="switchTab('records')"><div class="tab-icon">📋</div>Records</div>
+  <div class="tab" onclick="switchTab('settings')"><div class="tab-icon">⚙️</div>Settings</div>
+</div>
+
+<div class="screen active" id="screen-capture">
+  <div class="camera-zone" id="camera-zone" onclick="openCamera()">
+    <video id="video-feed" autoplay playsinline></video>
+    <img id="preview-img" alt="Captured asset">
+    <canvas id="snap-canvas"></canvas>
+    <div class="camera-placeholder" id="cam-placeholder">
+      <div class="cam-icon">📷</div>
+      <p>Tap to capture photo</p>
+      <p style="font-size:11px;margin-top:4px;opacity:0.7">optional</p>
+    </div>
+    <div class="photo-taken-badge" id="photo-badge" style="display:none">✓ Photo taken</div>
+    <div class="capture-controls" id="cam-controls" style="display:none">
+      <button class="cam-btn" onclick="switchCamera(event)" title="Flip">🔄</button>
+      <button class="cam-btn shutter" onclick="capturePhoto(event)" title="Capture">⚪</button>
+      <button class="cam-btn" onclick="openGallery(event)" title="Gallery">🖼️</button>
+    </div>
+  </div>
+  <input type="file" id="camera-input" accept="image/*" capture="environment" onchange="handleFileCapture(event)">
+  <input type="file" id="file-input" accept="image/*" onchange="handleFileCapture(event)">
+
+  <div class="gps-block">
+    <div class="gps-icon">📍</div>
+    <div class="gps-info">
+      <div class="gps-label">GPS Location</div>
+      <div class="gps-value" id="gps-value">Not captured</div>
+      <div class="gps-accuracy" id="gps-accuracy">Tap to get location</div>
+    </div>
+    <button class="gps-btn" onclick="captureGPS()" id="gps-btn">Get GPS</button>
+  </div>
+
+  <div class="form-section">
+    <div class="field">
+      <label>Asset Tag / ID <span class="req">*</span></label>
+      <div class="tag-row">
+        <input type="text" id="asset-tag" placeholder="e.g. ASSET-2024-001">
+        <button class="gen-btn" onclick="fillGeneratedTag()">Auto</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Category <span class="opt">(optional)</span></label>
+      <select id="category">
+        <option value="">Select category...</option>
+        <option>Furniture</option><option>IT Equipment</option><option>Electrical</option>
+        <option>Vehicles</option><option>Plant &amp; Machinery</option><option>Tools &amp; Equipment</option>
+        <option>Office Equipment</option><option>FMCG Stock</option><option>Cold Storage</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Description <span class="opt">(optional)</span></label>
+      <textarea id="description" placeholder="Brief description of the asset..."></textarea>
+    </div>
+    <div class="field">
+      <label>Condition <span class="opt">(optional)</span></label>
+      <div class="condition-grid">
+        <div class="cond-btn" onclick="selectCondition('A')">A<div class="cond-label">Excellent</div></div>
+        <div class="cond-btn" onclick="selectCondition('B')">B<div class="cond-label">Good</div></div>
+        <div class="cond-btn" onclick="selectCondition('C')">C<div class="cond-label">Fair</div></div>
+        <div class="cond-btn" onclick="selectCondition('D')">D<div class="cond-label">Poor</div></div>
+        <div class="cond-btn" onclick="selectCondition('Scrap')">S<div class="cond-label">Scrap</div></div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Location / Site Name <span class="opt">(optional)</span></label>
+      <input type="text" id="site-name" placeholder="e.g. Warehouse A, Floor 2">
+    </div>
+    <div class="field">
+      <label>Auditor Name <span class="opt">(optional)</span></label>
+      <input type="text" id="auditor" placeholder="Your name">
+    </div>
+    <button class="submit-btn" onclick="saveRecord()" id="save-btn">💾 Save Asset Record</button>
+  </div>
+</div>
+
+<div class="screen" id="screen-records">
+  <div class="records-header">
+    <div class="records-title">Captured Assets</div>
+    <span class="record-count" id="rec-count">0</span>
+  </div>
+  <button class="export-btn" onclick="exportCSV()">⬇ Export all to CSV</button>
+  <div id="records-list">
+    <div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">No records yet</div><div class="empty-sub">Capture your first asset to get started</div></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-settings">
+  <div class="settings-card">
+    <div class="settings-label">Google Integration</div>
+    <div style="margin-bottom:10px">
+      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Apps Script Web App URL</label>
+      <input type="url" class="config-input" id="conf-script-url" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+    </div>
+    <div style="margin-bottom:10px">
+      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Google Sheet ID</label>
+      <input type="text" class="config-input" id="conf-sheet-id" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
+    </div>
+    <div style="margin-bottom:10px">
+      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Google Drive Folder ID</label>
+      <input type="text" class="config-input" id="conf-folder-id" placeholder="1abc...xyz">
+    </div>
+    <button class="save-config-btn" onclick="saveConfig()">Save Configuration</button>
+  </div>
+  <div class="settings-card">
+    <div class="settings-label">Configuration Status</div>
+    <div class="settings-row"><div class="settings-key">Script URL</div><div class="settings-val" id="disp-script">Not configured</div></div>
+    <div class="settings-row"><div class="settings-key">Sheet ID</div><div class="settings-val" id="disp-sheet">Not configured</div></div>
+    <div class="settings-row"><div class="settings-key">Drive Folder</div><div class="settings-val" id="disp-folder">Not configured</div></div>
+    <div class="settings-row"><div class="settings-key">Total Records</div><div class="settings-val" id="disp-total">0</div></div>
+    <div class="settings-row"><div class="settings-key">Pending Sync</div><div class="settings-val" id="disp-pending" style="color:var(--warning)">0</div></div>
+  </div>
+  <div class="settings-card">
+    <div class="settings-label">Danger Zone</div>
+    <button onclick="clearAllData()" style="background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5;border-radius:8px;padding:10px 16px;width:100%;font-size:14px;font-weight:700;cursor:pointer">🗑 Clear All Local Data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let records = JSON.parse(localStorage.getItem('assetRecords') || '[]');
+let config = JSON.parse(localStorage.getItem('assetConfig') || '{}');
+let currentCondition = '', currentPhoto = null, currentGPS = null;
+let videoStream = null, facingMode = 'environment';
+let isOnline = navigator.onLine;
+
+function showToast(msg, type='', duration=2800) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', duration);
+}
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', ['capture','records','settings'][i]===tab));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  if (tab === 'records') renderRecords();
+  if (tab === 'settings') renderSettings();
+  if (tab !== 'capture') stopCamera();
+}
+function updateNetStatus() {
+  isOnline = navigator.onLine;
+  const el = document.getElementById('net-status');
+  el.className = 'status-pill ' + (isOnline ? 'status-online' : 'status-offline');
+  el.innerHTML = `<span class="dot"></span> ${isOnline ? 'Online' : 'Offline'}`;
+  updateQueueStatus();
+}
+function updateQueueStatus() {
+  const pending = records.filter(r => !r.synced).length;
+  const synced = records.filter(r => r.synced).length;
+  document.getElementById('queue-status').innerHTML = `<span class="dot"></span> ${pending} Pending`;
+  document.getElementById('synced-status').innerHTML = `<span class="dot"></span> ${synced} Synced`;
+  document.getElementById('queue-status').className = `status-pill ${pending>0?'status-queue':'status-synced'}`;
+}
+window.addEventListener('online', () => { updateNetStatus(); if(records.filter(r=>!r.synced).length) triggerSync(); });
+window.addEventListener('offline', updateNetStatus);
+
+function openCamera() {
+  if (currentPhoto) return;
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) { document.getElementById('camera-input').click(); return; }
+  startWebcam();
+}
+async function startWebcam() {
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode } });
+    const video = document.getElementById('video-feed');
+    video.srcObject = videoStream; video.style.display = 'block';
+    document.getElementById('cam-placeholder').style.display = 'none';
+    document.getElementById('cam-controls').style.display = 'flex';
+  } catch(e) { showToast('Camera access denied — use gallery', 'error'); document.getElementById('file-input').click(); }
+}
+function stopCamera() {
+  if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+  document.getElementById('video-feed').style.display = 'none';
+  document.getElementById('cam-controls').style.display = 'none';
+}
+async function switchCamera(e) { e.stopPropagation(); facingMode = facingMode === 'environment' ? 'user' : 'environment'; stopCamera(); await startWebcam(); }
+function capturePhoto(e) {
+  e.stopPropagation();
+  const video = document.getElementById('video-feed'), canvas = document.getElementById('snap-canvas');
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  currentPhoto = canvas.toDataURL('image/jpeg', 0.7);
+  showPhotoPreview(currentPhoto); stopCamera();
+}
+function openGallery(e) { if (e) e.stopPropagation(); document.getElementById('file-input').click(); }
+function handleFileCapture(event) {
+  const file = event.target.files[0]; if (!file) return;
+  // Compress via canvas to keep localStorage small
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.getElementById('snap-canvas');
+      c.width = img.width * scale; c.height = img.height * scale;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      currentPhoto = c.toDataURL('image/jpeg', 0.7);
+      showPhotoPreview(currentPhoto);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file); event.target.value = '';
+}
+function showPhotoPreview(src) {
+  const img = document.getElementById('preview-img');
+  img.src = src; img.style.display = 'block';
+  document.getElementById('cam-placeholder').style.display = 'none';
+  document.getElementById('cam-controls').style.display = 'none';
+  document.getElementById('photo-badge').style.display = 'block';
+  document.getElementById('camera-zone').classList.add('has-photo');
+  document.getElementById('camera-zone').onclick = retakePhoto;
+}
+function retakePhoto() {
+  currentPhoto = null;
+  document.getElementById('preview-img').style.display = 'none';
+  document.getElementById('photo-badge').style.display = 'none';
+  document.getElementById('cam-placeholder').style.display = 'block';
+  document.getElementById('camera-zone').classList.remove('has-photo');
+  document.getElementById('camera-zone').onclick = openCamera;
+}
+function captureGPS() {
+  const btn = document.getElementById('gps-btn');
+  btn.textContent = '...'; btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      currentGPS = { lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6), acc: pos.coords.accuracy.toFixed(0) };
+      document.getElementById('gps-value').textContent = `${currentGPS.lat}, ${currentGPS.lng}`;
+      document.getElementById('gps-accuracy').textContent = `Accuracy: ±${currentGPS.acc}m`;
+      btn.textContent = '✓ Done'; btn.disabled = false;
+      showToast('📍 GPS captured', 'success', 1800);
+    },
+    err => { showToast('GPS error: ' + err.message, 'error'); btn.textContent = 'Retry'; btn.disabled = false; },
+    { enableHighAccuracy: true, timeout: 12000 }
+  );
+}
+function selectCondition(c) {
+  if (currentCondition === c) { currentCondition = ''; document.querySelectorAll('.cond-btn').forEach(b => b.classList.remove('selected','A','B','C','D','Scrap')); return; }
+  currentCondition = c;
+  document.querySelectorAll('.cond-btn').forEach(btn => btn.classList.remove('selected','A','B','C','D','Scrap'));
+  const btns = document.querySelectorAll('.cond-btn'), map = {A:0,B:1,C:2,D:3,Scrap:4};
+  btns[map[c]].classList.add('selected', c);
+}
+function generateTag() {
+  const d = new Date();
+  const cat = (document.getElementById('category').value || 'ASSET').slice(0,4).toUpperCase().replace(/\s/g,'');
+  return `${cat}-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(records.length+1).padStart(3,'0')}`;
+}
+function fillGeneratedTag() { const el = document.getElementById('asset-tag'); el.value = generateTag(); el.classList.remove('error'); }
+
+async function saveRecord() {
+  const tagEl = document.getElementById('asset-tag'), tag = tagEl.value.trim();
+  if (!tag) { tagEl.classList.add('error'); tagEl.focus(); showToast('Asset Tag / ID is required', 'error'); return; }
+  tagEl.classList.remove('error');
+  const record = {
+    id: Date.now(), timestamp: new Date().toISOString(), tag,
+    cat: document.getElementById('category').value,
+    desc: document.getElementById('description').value.trim(),
+    condition: currentCondition,
+    site: document.getElementById('site-name').value.trim(),
+    auditor: document.getElementById('auditor').value.trim(),
+    gps: currentGPS, photo: currentPhoto, synced: false
+  };
+  records.unshift(record);
+  saveLocal(); showToast('✓ Asset saved locally', 'success'); resetForm(); updateQueueStatus();
+  if (isOnline && config.scriptUrl) await syncRecord(record);
+}
+function resetForm() {
+  document.getElementById('asset-tag').value = '';
+  document.getElementById('category').value = '';
+  document.getElementById('description').value = '';
+  document.getElementById('site-name').value = '';
+  currentCondition = ''; currentPhoto = null; currentGPS = null;
+  document.querySelectorAll('.cond-btn').forEach(b => b.classList.remove('selected','A','B','C','D','Scrap'));
+  retakePhoto();
+  document.getElementById('gps-value').textContent = 'Not captured';
+  document.getElementById('gps-accuracy').textContent = 'Tap to get location';
+  document.getElementById('gps-btn').textContent = 'Get GPS';
+}
+function saveLocal() {
+  const light = records.map(r => ({...r, photo: null}));
+  try {
+    localStorage.setItem('assetRecords', JSON.stringify(light));
+    records.forEach(r => { if(r.photo) localStorage.setItem('photo_'+r.id, r.photo); });
+  } catch(e) { showToast('Storage full — sync & clear synced records', 'error'); }
+}
+records = records.map(r => ({ ...r, photo: localStorage.getItem('photo_'+r.id) || null }));
+
+async function syncRecord(record) {
+  if (!config.scriptUrl) return;
+  try {
+    const payload = {
+      action: 'addAsset', sheetId: config.sheetId, folderId: config.folderId,
+      record: {
+        timestamp: record.timestamp, tag: record.tag, category: record.cat,
+        description: record.desc, condition: record.condition, site: record.site,
+        auditor: record.auditor, lat: record.gps ? record.gps.lat : '',
+        lng: record.gps ? record.gps.lng : '',
+        photoBase64: record.photo || '', photoName: `${record.tag}_${record.id}.jpg`
+      }
+    };
+    const res = await fetch(config.scriptUrl, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      const idx = records.findIndex(r => r.id === record.id);
+      if (idx > -1) { records[idx].synced = true; records[idx].driveUrl = data.photoUrl; }
+      saveLocal(); updateQueueStatus(); showToast('☁ Synced to Google', 'success');
+    } else { showToast('Sync error: ' + (data.msg||'unknown'), 'error'); }
+  } catch(e) { /* stays pending, retries later */ }
+}
+async function triggerSync() {
+  if (!isOnline) { showToast('Offline — sync when online', 'warning'); return; }
+  if (!config.scriptUrl) { showToast('Configure Google Script URL in Settings', 'error'); return; }
+  const pending = records.filter(r => !r.synced);
+  if (!pending.length) { showToast('All records already synced ✓', 'success'); return; }
+  showToast(`Syncing ${pending.length} record(s)...`);
+  for (const r of pending) await syncRecord(r);
+  showToast('Sync complete ✓', 'success');
+}
+function deleteRecord(id) {
+  if (!confirm('Delete this record?')) return;
+  localStorage.removeItem('photo_'+id);
+  records = records.filter(r => r.id !== id);
+  saveLocal(); updateQueueStatus(); renderRecords();
+}
+function renderRecords() {
+  const container = document.getElementById('records-list');
+  document.getElementById('rec-count').textContent = records.length;
+  if (!records.length) { container.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">No records yet</div><div class="empty-sub">Capture your first asset to get started</div></div>`; return; }
+  const condColor = {A:'#16a34a',B:'#2563a8',C:'#d97706',D:'#dc2626',Scrap:'#6b21a8'};
+  container.innerHTML = records.map(r => {
+    const gpsText = r.gps ? `📍 ${r.gps.lat}, ${r.gps.lng}` : '📍 No GPS';
+    const thumbHTML = r.photo ? `<img class="record-thumb" src="${r.photo}" alt="">` : `<div class="record-thumb">📦</div>`;
+    const condBadge = r.condition ? `<span class="badge" style="background:${condColor[r.condition]}22;color:${condColor[r.condition]}">${r.condition}</span>` : '';
+    return `<div class="record-card">${thumbHTML}<div class="record-body">
+      <div class="record-tag">${r.tag}</div>
+      <div class="record-cat">${r.cat || 'Uncategorised'}</div>
+      <div class="record-desc">${r.desc || '—'}</div>
+      <div class="record-meta">
+        <span class="badge ${r.synced?'badge-synced':'badge-pending'}">${r.synced?'☁ Synced':'⏳ Pending'}</span>
+        ${condBadge}
+        <button class="del-btn" onclick="deleteRecord(${r.id})">🗑</button>
+      </div>
+      <div class="record-gps">${gpsText}</div>
+    </div></div>`;
+  }).join('');
+}
+function exportCSV() {
+  if (!records.length) { showToast('No records to export', 'warning'); return; }
+  const head = ['Timestamp','Asset Tag','Category','Description','Condition','Site','Auditor','Latitude','Longitude','Synced'];
+  const rows = records.map(r => [r.timestamp, r.tag, r.cat, r.desc, r.condition, r.site, r.auditor, r.gps?r.gps.lat:'', r.gps?r.gps.lng:'', r.synced?'Yes':'No']
+    .map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv = [head.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `assets_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showToast('CSV exported ✓', 'success');
+}
+function saveConfig() {
+  config.scriptUrl = document.getElementById('conf-script-url').value.trim();
+  config.sheetId = document.getElementById('conf-sheet-id').value.trim();
+  config.folderId = document.getElementById('conf-folder-id').value.trim();
+  localStorage.setItem('assetConfig', JSON.stringify(config));
+  renderSettings(); showToast('Configuration saved ✓', 'success');
+}
+function renderSettings() {
+  const shorten = v => v ? (v.length > 24 ? v.slice(0,12)+'...'+v.slice(-8) : v) : 'Not configured';
+  document.getElementById('disp-script').textContent = config.scriptUrl ? '✓ Configured' : 'Not configured';
+  document.getElementById('disp-sheet').textContent = shorten(config.sheetId);
+  document.getElementById('disp-folder').textContent = shorten(config.folderId);
+  document.getElementById('disp-total').textContent = records.length;
+  document.getElementById('disp-pending').textContent = records.filter(r=>!r.synced).length;
+  document.getElementById('conf-script-url').value = config.scriptUrl || '';
+  document.getElementById('conf-sheet-id').value = config.sheetId || '';
+  document.getElementById('conf-folder-id').value = config.folderId || '';
+}
+function clearAllData() {
+  if (!confirm('Delete all local records? This cannot be undone.')) return;
+  records.forEach(r => localStorage.removeItem('photo_'+r.id));
+  records = []; saveLocal(); updateQueueStatus(); renderRecords();
+  showToast('All local data cleared', 'warning');
+}
+updateNetStatus(); renderSettings();
+
+// ── PWA: register service worker ──────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+
+// ── PWA: custom install prompt ────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show an install chip in the header area
+  if (!document.getElementById('install-chip')) {
+    const chip = document.createElement('button');
+    chip.id = 'install-chip';
+    chip.textContent = '⤓ Install app';
+    chip.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#f0a500;color:#5a3d00;border:none;padding:12px 22px;border-radius:30px;font-size:14px;font-weight:700;cursor:pointer;z-index:998;box-shadow:0 3px 14px rgba(0,0,0,0.25)';
+    chip.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      chip.remove();
+    };
+    document.body.appendChild(chip);
+  }
+});
+window.addEventListener('appinstalled', () => {
+  const chip = document.getElementById('install-chip');
+  if (chip) chip.remove();
+  showToast('App installed ✓', 'success');
+});
+</script>
+</body>
+</html>
